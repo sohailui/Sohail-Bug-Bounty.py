@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Sohail Bug Bounty.py — 3D/4D Chess Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310131a'/%3E%3Cpath d='M32 10v8M28 14h8M22 48h20l-2-10c4-4 5-10 1-14-3-3-7-4-9-4s-6 1-9 4c-4 4-3 10 1 14l-2 10zM18 52h28' fill='none' stroke='%23d9b36c' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body class="mode-classic">
+    <div id="app">
+      <!-- WebGL Canvas Container -->
+      <div id="canvas-container" aria-label="3D Chessboard"></div>
+
+      <!-- Subtle Vignette & Check Alert Frame -->
+      <div id="screen-vignette"></div>
+      <div id="check-edge-pulse"></div>
+
+      <!-- Minimal Top HUD (Player Names, Clocks & Active Turn Indicator) -->
+      <header id="hud-top" class="hud hidden">
+        <div class="player-card" id="card-black">
+          <div class="piece-swatch black-swatch" aria-hidden="true"></div>
+          <div class="player-meta">
+            <div class="player-name-row">
+              <span class="player-name" id="name-black">Black</span>
+              <span class="material-badge hidden" id="mat-black">+0</span>
+              <span class="turn-dot" id="turn-black" title="Active turn"></span>
+            </div>
+            <div class="player-sub">Black Pieces</div>
+          </div>
+          <div class="player-clock" id="clock-black">∞</div>
+        </div>
+
+        <div class="hud-center-status">
+          <div class="status-pill" id="status-pill">White to Move</div>
+          <div class="replay-banner hidden" id="replay-banner">
+            <span>4D Timeline Inspection</span>
+            <button id="btn-return-live" class="btn-chip btn-gold">Return to Live</button>
+          </div>
+        </div>
+
+        <div class="player-card" id="card-white">
+          <div class="player-clock" id="clock-white">∞</div>
+          <div class="player-meta align-right">
+            <div class="player-name-row align-right">
+              <span class="turn-dot active" id="turn-white" title="Active turn"></span>
+              <span class="material-badge hidden" id="mat-white">+0</span>
+              <span class="player-name" id="name-white">White</span>
+            </div>
+            <div class="player-sub">White Pieces</div>
+          </div>
+          <div class="piece-swatch white-swatch" aria-hidden="true"></div>
+        </div>
+      </header>
+
+      <!-- Subtle In-Game Signature Corner Badge -->
+      <div id="hud-brand-badge" class="hidden" aria-label="Created by Sohail Bug Bounty.py">
+        <span class="brand-sig brand-sig-hud">
+          <span class="brand-main">Sohail Bug Bounty</span><span class="brand-py">.py</span>
+        </span>
+      </div>
+
+      <!-- Ultra-Clean Single-Tap Settings Pill -->
+      <nav id="hud-bottom" class="hud hidden" aria-label="Game Settings">
+        <button id="btn-settings" class="settings-pill-btn" title="Open Settings (Esc to close)">
+          <span class="gear-icon" aria-hidden="true">⚙</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- Hover square readout & Beginner Piece Move Tip (bottom-left pills) -->
+      <div id="square-readout" class="hidden">—</div>
+      <div id="piece-tip" class="hidden" aria-live="polite"></div>
+
+      <!-- Tap-outside backdrop for unified Settings panel -->
+      <div id="settings-backdrop" class="hidden"></div>
+
+      <!-- UNIFIED ONE-TAP SETTINGS PANEL (No nested sub-menus, NO hidden tabs!) -->
+      <aside id="settings-drawer" class="glass-panel hidden" aria-label="Game Settings">
+        <div class="drawer-header settings-sticky-header">
+          <div>
+            <h3>Settings</h3>
+            <p class="drawer-sub">Every feature &amp; player option in one place</p>
+          </div>
+          <button id="btn-close-settings" class="icon-close" aria-label="Close settings">✕</button>
+        </div>
+
+        <div class="settings-scroll">
+          <!-- 1. Visual Mode -->
+          <section class="settings-section">
+            <div class="settings-section-title">Visual Mode</div>
+            <div class="segmented" id="settings-mode-selector">
+              <button type="button" class="seg-btn active" data-mode="classic">Classic Luxury</button>
+              <button type="button" class="seg-btn" data-mode="holo">4D Holo</button>
+            </div>
+          </section>
+
+          <!-- 2. Gameplay & Camera Toggles -->
+          <section class="settings-section">
+            <div class="settings-section-title">Gameplay &amp; Camera</div>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">Move Hints (Guide)</div>
+                <div class="ios-toggle-desc">Legal move rings &amp; tips · Key H</div>
+              </div>
+              <input type="checkbox" id="set-hints" checked />
+              <span class="ios-switch"></span>
+            </label>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">Seated Characters</div>
+                <div class="ios-toggle-desc">Animated White &amp; Black players · Key P</div>
+              </div>
+              <input type="checkbox" id="set-players" />
+              <span class="ios-switch"></span>
+            </label>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">Auto-Flip Camera</div>
+                <div class="ios-toggle-desc">Smooth 180° orbit after every turn</div>
+              </div>
+              <input type="checkbox" id="set-autoflip" checked />
+              <span class="ios-switch"></span>
+            </label>
+
+            <button type="button" id="btn-set-flip-now" class="btn-secondary settings-action-btn">
+              ⟲ Flip Camera Now <span class="key-cap">F</span>
+            </button>
+          </section>
+
+          <!-- 3. Effects, Audio & Board Labels -->
+          <section class="settings-section">
+            <div class="settings-section-title">Effects &amp; 8D Audio</div>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">4D Move Echo / Trail</div>
+                <div class="ios-toggle-desc">Glowing arc &amp; ghost echo of last move</div>
+              </div>
+              <input type="checkbox" id="set-trail" checked />
+              <span class="ios-switch"></span>
+            </label>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">8D Spatial Audio</div>
+                <div class="ios-toggle-desc">HRTF headphone sound · Key M</div>
+              </div>
+              <input type="checkbox" id="set-audio" checked />
+              <span class="ios-switch"></span>
+            </label>
+
+            <div class="settings-slider-row">
+              <div class="style-label-row">
+                <span>Volume</span>
+                <span id="set-volume-pct">72%</span>
+              </div>
+              <input
+                id="set-volume"
+                type="range"
+                min="0"
+                max="1"
+                step="0.02"
+                value="0.72"
+                aria-label="8D Audio Volume"
+              />
+            </div>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">Atmosphere Dust FX</div>
+                <div class="ios-toggle-desc">Floating motes inside studio light beam</div>
+              </div>
+              <input type="checkbox" id="set-dust" checked />
+              <span class="ios-switch"></span>
+            </label>
+
+            <label class="ios-toggle-row">
+              <div class="ios-toggle-copy">
+                <div class="ios-toggle-title">Coordinates &amp; Move Tips</div>
+                <div class="ios-toggle-desc">Brass A–H / 1–8 labels &amp; piece guides</div>
+              </div>
+              <input type="checkbox" id="set-coords" checked />
+              <span class="ios-switch"></span>
+            </label>
+          </section>
+
+          <!-- 4. Graphics Quality -->
+          <section class="settings-section">
+            <div class="style-label-row">
+              <span class="settings-section-title no-margin">Graphics Quality</span>
+              <span id="quality-active-tag" class="quality-note">Auto</span>
+            </div>
+            <div class="quality-grid" id="settings-quality-selector">
+              <button type="button" class="select-chip active" data-quality="auto">Auto</button>
+              <button type="button" class="select-chip" data-quality="high">High</button>
+              <button type="button" class="select-chip" data-quality="smooth">Smooth</button>
+              <button type="button" class="select-chip" data-quality="battery">Battery</button>
+            </div>
+          </section>
+
+          <!-- 5. Quick Match Tools -->
+          <section class="settings-section">
+            <div class="settings-section-title">Quick Match Tools</div>
+            <div class="settings-tools-grid">
+              <button type="button" id="btn-set-undo" class="btn-secondary settings-tool-btn">↶ Undo Move</button>
+              <button type="button" id="btn-set-timeline" class="btn-secondary settings-tool-btn">◷ 4D Timeline</button>
+              <button type="button" id="btn-set-draw" class="btn-secondary settings-tool-btn">½ Offer Draw</button>
+              <button type="button" id="btn-set-resign" class="btn-secondary settings-tool-btn danger-text">⚑ Resign</button>
+            </div>
+            <button type="button" id="btn-set-lobby" class="btn-primary settings-action-btn">
+              ＋ Return to Lobby / New Game
+            </button>
+          </section>
+
+          <!-- 6. Players Name & Color Customizer (Both Players Visible Directly!) -->
+          <section class="settings-section">
+            <div class="settings-section-title">Player 1 (White) — Name &amp; Style</div>
+            <div id="style-body-w" class="style-controls-body"></div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-title">Player 2 (Black) — Name &amp; Style</div>
+            <div id="style-body-b" class="style-controls-body"></div>
+          </section>
+
+          <!-- 7. Reset Defaults -->
+          <section class="settings-section">
+            <button type="button" id="btn-reset-defaults" class="btn-secondary settings-action-btn danger-text">
+              ↺ Reset Settings to Default
+            </button>
+          </section>
+        </div>
+
+        <footer class="settings-footer">
+          <span class="credit-prefix">Created by</span>
+          <span class="brand-sig brand-sig-footer">
+            <span class="brand-main">Sohail Bug Bounty</span><span class="brand-py">.py</span>
+          </span>
+        </footer>
+      </aside>
+
+      <!-- Collapsible 4D History & Timeline Drawer -->
+      <aside id="history-drawer" class="glass-panel hidden" aria-label="Match History and 4D Timeline">
+        <div class="drawer-header">
+          <div>
+            <h3>4D Match Timeline</h3>
+            <p class="drawer-sub">Scrub any move in 3D space</p>
+          </div>
+          <button id="btn-close-history" class="icon-close" aria-label="Close timeline">✕</button>
+        </div>
+
+        <div class="timeline-controls">
+          <div class="timeline-slider-row">
+            <span class="ply-badge" id="timeline-label">Live · Move 0</span>
+            <span class="ply-total" id="timeline-total">0 plies</span>
+          </div>
+          <input
+            id="timeline-slider"
+            type="range"
+            min="0"
+            max="0"
+            step="1"
+            value="0"
+            aria-label="4D Timeline Replay Slider"
+          />
+          <div class="timeline-buttons">
+            <button id="btn-tl-start" class="btn-chip" title="Start position">⏮</button>
+            <button id="btn-tl-prev" class="btn-chip" title="Previous move">◀</button>
+            <button id="btn-tl-next" class="btn-chip" title="Next move">▶</button>
+            <button id="btn-tl-live" class="btn-chip btn-gold" title="Return to live position">Live ⏭</button>
+          </div>
+        </div>
+
+        <div id="move-list" class="move-list">
+          <div class="empty-history">No moves played yet. Make the opening move!</div>
+        </div>
+
+        <div class="drawer-footer">
+          <span class="hint-text">Keys: H · P · F · R · T · Z · M · Esc</span>
+        </div>
+      </aside>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" aria-live="polite"></div>
+
+      <!-- Flagship Lobby / Start Screen -->
+      <section id="lobby-overlay" class="modal-backdrop">
+        <div class="lobby-card glass-panel">
+          <div class="lobby-brand-row">
+            <div class="brand-sig brand-sig-lobby">
+              <span class="brand-main">Sohail Bug Bounty</span><span class="brand-py">.py</span>
+            </div>
+            <span class="lobby-badge">HUMAN VS. HUMAN · 8D AUDIO</span>
+          </div>
+
+          <h1 class="lobby-title">Royal <span class="accent">3D / 4D</span> Chess Studio</h1>
+          <p class="lobby-subtitle">
+            Hyper-realistic sculpted Staunton chess with 4D time replay, animated players &amp; spatial headphone audio.
+            Strictly for two real players — zero AI or bots.
+          </p>
+
+          <div class="lobby-grid">
+            <div class="field-group">
+              <label for="input-white-name">
+                <span class="mini-swatch white-swatch"></span> Player 1 (White)
+              </label>
+              <input id="input-white-name" type="text" maxlength="20" value="White" placeholder="Player 1 name" />
+            </div>
+
+            <div class="field-group">
+              <label for="input-black-name">
+                <span class="mini-swatch black-swatch"></span> Player 2 (Black)
+              </label>
+              <input id="input-black-name" type="text" maxlength="20" value="Black" placeholder="Player 2 name" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Time Control</label>
+            <div class="chip-grid" id="clock-selector">
+              <button type="button" class="select-chip active" data-time="unlimited">Unlimited</button>
+              <button type="button" class="select-chip" data-time="3+2">3 + 2</button>
+              <button type="button" class="select-chip" data-time="5+0">5 + 0</button>
+              <button type="button" class="select-chip" data-time="10+0">10 + 0</button>
+              <button type="button" class="select-chip" data-time="15+10">15 + 10</button>
+            </div>
+          </div>
+
+          <div class="lobby-actions">
+            <button id="btn-start-game" class="btn-primary">▶ Start Match</button>
+            <button id="btn-lobby-settings" class="btn-secondary">⚙ Settings</button>
+          </div>
+
+          <button id="btn-resume-game" class="btn-secondary hidden">Resume Current Match</button>
+
+          <div class="lobby-hints">
+            <span>🎧 Headphones recommended for 8D HRTF sound</span>
+            <span>🖱 Tap/click to move · Drag to orbit · Pinch/scroll to zoom</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pawn Promotion Modal -->
+      <section id="promo-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel promo-card">
+          <h2>Promote Pawn</h2>
+          <p class="dialog-sub">Choose your promoted piece</p>
+          <div class="promo-grid" id="promo-choices">
+            <button class="promo-btn" data-piece="q">
+              <span class="promo-glyph" id="glyph-q">♕</span>
+              <span>Queen</span>
+            </button>
+            <button class="promo-btn" data-piece="r">
+              <span class="promo-glyph" id="glyph-r">♖</span>
+              <span>Rook</span>
+            </button>
+            <button class="promo-btn" data-piece="b">
+              <span class="promo-glyph" id="glyph-b">♗</span>
+              <span>Bishop</span>
+            </button>
+            <button class="promo-btn" data-piece="n">
+              <span class="promo-glyph" id="glyph-n">♘</span>
+              <span>Knight</span>
+            </button>
+          </div>
+          <button id="btn-promo-cancel" class="btn-text">Cancel</button>
+        </div>
+      </section>
+
+      <!-- Draw Offer Modal (2-Player Confirm) -->
+      <section id="draw-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel">
+          <h2>Draw Offered</h2>
+          <p class="dialog-sub" id="draw-offer-text">White offers a draw. Does Black accept?</p>
+          <div class="dialog-actions">
+            <button id="btn-draw-accept" class="btn-primary">Accept Draw</button>
+            <button id="btn-draw-decline" class="btn-secondary">Decline</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resign Confirm Modal -->
+      <section id="resign-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel">
+          <h2>Confirm Resignation</h2>
+          <p class="dialog-sub" id="resign-text">Are you sure White wants to resign?</p>
+          <div class="dialog-actions">
+            <button id="btn-resign-confirm" class="btn-danger">Yes, Resign</button>
+            <button id="btn-resign-cancel" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reset Settings Confirmation Modal -->
+      <section id="reset-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel">
+          <h2>Reset Settings?</h2>
+          <p class="dialog-sub">Restore all visual, audio, quality, and player style options back to defaults?</p>
+          <div class="dialog-actions">
+            <button id="btn-reset-confirm" class="btn-danger">Yes, Reset</button>
+            <button id="btn-reset-cancel" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Match Result Overlay -->
+      <section id="result-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel result-card">
+          <div class="result-crown" id="result-crown">♔</div>
+          <div class="result-kicker" id="result-kicker">CHECKMATE</div>
+          <h2 id="result-title">White Wins!</h2>
+          <p class="dialog-sub" id="result-reason">Decisive checkmate on the board.</p>
+          <div class="result-stats">
+            <div class="stat-box">
+              <div class="stat-val" id="stat-moves">0</div>
+              <div class="stat-lbl">Moves</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="stat-captures">0</div>
+              <div class="stat-lbl">Captures</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="stat-time">∞</div>
+              <div class="stat-lbl">Time Control</div>
+            </div>
+          </div>
+          <div class="dialog-actions">
+            <button id="btn-rematch" class="btn-primary">Instant Rematch</button>
+            <button id="btn-result-lobby" class="btn-secondary">Lobby</button>
+            <button id="btn-result-inspect" class="btn-secondary">Inspect 4D</button>
+          </div>
+          <div class="result-credit">
+            <span class="credit-prefix">Created by</span>
+            <span class="brand-sig brand-sig-footer">
+              <span class="brand-main">Sohail Bug Bounty</span><span class="brand-py">.py</span>
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
