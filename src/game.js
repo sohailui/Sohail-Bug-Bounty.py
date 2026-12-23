@@ -268,6 +268,102 @@ export class ChessGameController {
   }
 
   /**
+   * Exports complete serializable state for peer-to-peer state_sync & reconnect recovery.
+   */
+  exportSyncState() {
+    return {
+      fen: this.chess.fen(),
+      history: this.chess.history({ verbose: true }).map((m) => ({
+        from: m.from,
+        to: m.to,
+        promotion: m.promotion,
+      })),
+      clocks: { w: this.clocks.w, b: this.clocks.b },
+      clockRunning: this.clockRunning,
+      timeControlKey: this.timeControlKey,
+      playerNames: { w: this.playerNames.w, b: this.playerNames.b },
+      result: this.result ? { ...this.result } : null,
+      sentAt: Date.now(),
+    };
+  }
+
+  /**
+   * Reconstructs exact board, move history, 4D timeline snapshots, captured pieces,
+   * and clocks from an incoming host state_sync packet.
+   */
+  loadFromSyncState(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    const nextTc = TIME_CONTROLS[payload.timeControlKey] ? payload.timeControlKey : 'unlimited';
+    this.timeControlKey = nextTc;
+    if (payload.playerNames) {
+      this.playerNames = {
+        w: String(payload.playerNames.w || 'White').slice(0, 20),
+        b: String(payload.playerNames.b || 'Black').slice(0, 20),
+      };
+    }
+
+    const temp = new Chess();
+    let replayedOk = true;
+    this.timeline = [];
+    this.clockHistory = [];
+    const baseMs = TIME_CONTROLS[nextTc].baseMs;
+
+    // Reset & replay history so timeline & threefold repetition stay exact
+    this.chess.reset();
+    this.clocks = { w: baseMs, b: baseMs };
+    this.clockHistory.push({ w: this.clocks.w, b: this.clocks.b });
+    this._recordSnapshot(null);
+
+    if (Array.isArray(payload.history)) {
+      for (const h of payload.history) {
+        if (!h?.from || !h?.to) {
+          replayedOk = false;
+          break;
+        }
+        try {
+          const mv = this.chess.move({ from: h.from, to: h.to, promotion: h.promotion });
+          if (!mv) {
+            replayedOk = false;
+            break;
+          }
+          this.clockHistory.push({ w: this.clocks.w, b: this.clocks.b });
+          this._recordSnapshot(mv);
+        } catch {
+          replayedOk = false;
+          break;
+        }
+      }
+    }
+
+    // Fallback to raw FEN if history replay failed or didn't match
+    if ((!replayedOk || (payload.fen && this.chess.fen() !== payload.fen)) && payload.fen) {
+      try {
+        temp.load(payload.fen);
+        this.chess.load(payload.fen);
+        this.timeline = [];
+        this.clockHistory = [];
+        this._recordSnapshot(null);
+      } catch {
+        return false;
+      }
+    }
+
+    if (payload.clocks && typeof payload.clocks === 'object') {
+      this.clocks = {
+        w: payload.clocks.w === null ? null : Math.max(0, Number(payload.clocks.w) || 0),
+        b: payload.clocks.b === null ? null : Math.max(0, Number(payload.clocks.b) || 0),
+      };
+      if (this.clockHistory.length > 0) {
+        this.clockHistory[this.clockHistory.length - 1] = { w: this.clocks.w, b: this.clocks.b };
+      }
+    }
+    this.clockRunning = Boolean(payload.clockRunning);
+    this.started = true;
+    this.result = payload.result ? { ...payload.result } : null;
+    return true;
+  }
+
+  /**
    * Computes captured pieces for each side directly from the current board state
    * (accounts accurately for promotions as well).
    */

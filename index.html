@@ -45,8 +45,14 @@
 
         <div class="hud-center-status">
           <div class="status-pill" id="status-pill">White to Move</div>
+          <div class="online-status-pill hidden" id="online-status-pill">
+            <span class="conn-dot" id="conn-dot"></span>
+            <span id="conn-text">Online</span>
+            <span class="role-sep">·</span>
+            <span id="online-role-text">White</span>
+          </div>
           <div class="replay-banner hidden" id="replay-banner">
-            <span>4D Timeline Inspection</span>
+            <span id="replay-banner-text">4D Timeline Inspection</span>
             <button id="btn-return-live" class="btn-chip btn-gold">Return to Live</button>
           </div>
         </div>
@@ -98,6 +104,22 @@
         </div>
 
         <div class="settings-scroll">
+          <!-- 0. Online Room Status (shown ONLY during an Online 2-Phone Match) -->
+          <section class="settings-section hidden" id="settings-online-section">
+            <div class="style-label-row">
+              <span class="settings-section-title no-margin">Online Room</span>
+              <span class="online-room-chip" id="set-online-status">Online</span>
+            </div>
+            <div class="online-room-meta">
+              <span class="online-code-mini" id="set-online-code">------</span>
+              <span class="ios-toggle-desc" id="set-online-role">Playing as White</span>
+            </div>
+            <div class="settings-tools-grid">
+              <button type="button" id="btn-set-copy-invite" class="btn-secondary settings-tool-btn">🔗 Copy Invite</button>
+              <button type="button" id="btn-set-leave-room" class="btn-secondary settings-tool-btn danger-text">✕ Leave Room</button>
+            </div>
+          </section>
+
           <!-- 1. Visual Mode -->
           <section class="settings-section">
             <div class="settings-section-title">Visual Mode</div>
@@ -229,13 +251,19 @@
           </section>
 
           <!-- 6. Players Name & Color Customizer (Both Players Visible Directly!) -->
-          <section class="settings-section">
-            <div class="settings-section-title">Player 1 (White) — Name &amp; Style</div>
+          <section class="settings-section" id="style-section-w">
+            <div class="style-label-row">
+              <span class="settings-section-title no-margin">Player 1 (White) — Name &amp; Style</span>
+              <span class="style-lock-note hidden" id="style-lock-w">Syncs live</span>
+            </div>
             <div id="style-body-w" class="style-controls-body"></div>
           </section>
 
-          <section class="settings-section">
-            <div class="settings-section-title">Player 2 (Black) — Name &amp; Style</div>
+          <section class="settings-section" id="style-section-b">
+            <div class="style-label-row">
+              <span class="settings-section-title no-margin">Player 2 (Black) — Name &amp; Style</span>
+              <span class="style-lock-note hidden" id="style-lock-b">Syncs live</span>
+            </div>
             <div id="style-body-b" class="style-controls-body"></div>
           </section>
 
@@ -315,36 +343,115 @@
             Strictly for two real players — zero AI or bots.
           </p>
 
-          <div class="lobby-grid">
-            <div class="field-group">
-              <label for="input-white-name">
-                <span class="mini-swatch white-swatch"></span> Player 1 (White)
-              </label>
-              <input id="input-white-name" type="text" maxlength="20" value="White" placeholder="Player 1 name" />
+          <!-- Play Mode Selector: Same Device vs Online (2 Phones) -->
+          <div class="segmented" id="lobby-playmode-selector">
+            <button type="button" class="seg-btn active" data-playmode="local">Same Device (Pass &amp; Play)</button>
+            <button type="button" class="seg-btn" data-playmode="online">🌐 Online (2 Phones)</button>
+          </div>
+
+          <!-- Local Mode Panel -->
+          <div id="lobby-local-panel" class="lobby-mode-panel">
+            <div class="lobby-grid">
+              <div class="field-group">
+                <label for="input-white-name">
+                  <span class="mini-swatch white-swatch"></span> Player 1 (White)
+                </label>
+                <input id="input-white-name" type="text" maxlength="20" value="White" placeholder="Player 1 name" />
+              </div>
+
+              <div class="field-group">
+                <label for="input-black-name">
+                  <span class="mini-swatch black-swatch"></span> Player 2 (Black)
+                </label>
+                <input id="input-black-name" type="text" maxlength="20" value="Black" placeholder="Player 2 name" />
+              </div>
             </div>
 
             <div class="field-group">
-              <label for="input-black-name">
-                <span class="mini-swatch black-swatch"></span> Player 2 (Black)
-              </label>
-              <input id="input-black-name" type="text" maxlength="20" value="Black" placeholder="Player 2 name" />
+              <label>Time Control</label>
+              <div class="chip-grid" id="clock-selector">
+                <button type="button" class="select-chip active" data-time="unlimited">Unlimited</button>
+                <button type="button" class="select-chip" data-time="3+2">3 + 2</button>
+                <button type="button" class="select-chip" data-time="5+0">5 + 0</button>
+                <button type="button" class="select-chip" data-time="10+0">10 + 0</button>
+                <button type="button" class="select-chip" data-time="15+10">15 + 10</button>
+              </div>
+            </div>
+
+            <div class="lobby-actions">
+              <button id="btn-start-game" class="btn-primary">▶ Start Match</button>
+              <button id="btn-lobby-settings" class="btn-secondary">⚙ Settings</button>
             </div>
           </div>
 
-          <div class="field-group">
-            <label>Time Control</label>
-            <div class="chip-grid" id="clock-selector">
-              <button type="button" class="select-chip active" data-time="unlimited">Unlimited</button>
-              <button type="button" class="select-chip" data-time="3+2">3 + 2</button>
-              <button type="button" class="select-chip" data-time="5+0">5 + 0</button>
-              <button type="button" class="select-chip" data-time="10+0">10 + 0</button>
-              <button type="button" class="select-chip" data-time="15+10">15 + 10</button>
+          <!-- Online 2-Phone PeerJS Panel -->
+          <div id="lobby-online-panel" class="lobby-mode-panel hidden">
+            <div class="field-group">
+              <label for="input-online-name">Your Display Name</label>
+              <input id="input-online-name" type="text" maxlength="20" value="White" placeholder="Your name (shown on chest pocket)" />
             </div>
-          </div>
 
-          <div class="lobby-actions">
-            <button id="btn-start-game" class="btn-primary">▶ Start Match</button>
-            <button id="btn-lobby-settings" class="btn-secondary">⚙ Settings</button>
+            <div class="field-group">
+              <label>Time Control (Host)</label>
+              <div class="chip-grid" id="online-clock-selector">
+                <button type="button" class="select-chip active" data-time="unlimited">Unlimited</button>
+                <button type="button" class="select-chip" data-time="3+2">3 + 2</button>
+                <button type="button" class="select-chip" data-time="5+0">5 + 0</button>
+                <button type="button" class="select-chip" data-time="10+0">10 + 0</button>
+                <button type="button" class="select-chip" data-time="15+10">15 + 10</button>
+              </div>
+            </div>
+
+            <div class="segmented" id="online-submode-selector">
+              <button type="button" class="seg-btn active" data-sub="create">Create Room (White)</button>
+              <button type="button" class="seg-btn" data-sub="join">Join Room (Black)</button>
+            </div>
+
+            <!-- Create Room View -->
+            <div id="online-create-view" class="online-subview">
+              <button type="button" id="btn-create-room" class="btn-primary">＋ Create Room</button>
+
+              <div id="online-host-box" class="online-room-box hidden">
+                <div class="room-code-label">SHARE THIS ROOM CODE</div>
+                <div class="room-code-display" id="host-room-code">------</div>
+                <div class="room-invite-url" id="host-invite-url"></div>
+                <div class="online-share-row">
+                  <button type="button" id="btn-copy-link" class="btn-secondary">🔗 Copy Link</button>
+                  <button type="button" id="btn-share-link" class="btn-primary">↗ Share / WhatsApp</button>
+                </div>
+                <div class="online-wait-row" id="host-wait-row">
+                  <span class="mini-spinner"></span>
+                  <span id="host-status-text">Waiting for opponent to join...</span>
+                </div>
+                <button type="button" id="btn-cancel-room" class="btn-text">Cancel Room</button>
+              </div>
+            </div>
+
+            <!-- Join Room View -->
+            <div id="online-join-view" class="online-subview hidden">
+              <div class="online-join-row">
+                <input
+                  id="input-room-code"
+                  type="text"
+                  maxlength="6"
+                  placeholder="Enter 6-char code"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                />
+                <button type="button" id="btn-join-room" class="btn-primary">Join Game</button>
+              </div>
+              <div id="guest-status-box" class="online-wait-row hidden">
+                <span class="mini-spinner" id="guest-spinner"></span>
+                <span id="guest-status-text">Connecting...</span>
+              </div>
+            </div>
+
+            <div id="online-error-box" class="online-error-box hidden" role="alert"></div>
+
+            <div class="lobby-actions">
+              <button id="btn-online-settings" class="btn-secondary">⚙ Settings</button>
+            </div>
           </div>
 
           <button id="btn-resume-game" class="btn-secondary hidden">Resume Current Match</button>
@@ -415,6 +522,30 @@
           <div class="dialog-actions">
             <button id="btn-reset-confirm" class="btn-danger">Yes, Reset</button>
             <button id="btn-reset-cancel" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Undo Request Modal (Online Mutual Confirm) -->
+      <section id="undo-req-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel">
+          <h2>Undo Requested</h2>
+          <p class="dialog-sub" id="undo-req-text">Your opponent asked to undo the last move. Allow it?</p>
+          <div class="dialog-actions">
+            <button id="btn-undo-accept" class="btn-primary">Allow Undo</button>
+            <button id="btn-undo-decline" class="btn-secondary">Decline</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rematch Request Modal (Online Mutual Confirm + Swap Colors) -->
+      <section id="rematch-req-overlay" class="modal-backdrop hidden">
+        <div class="dialog-card glass-panel">
+          <h2>Rematch Offered</h2>
+          <p class="dialog-sub" id="rematch-req-text">Your opponent wants a rematch (colors swap)!</p>
+          <div class="dialog-actions">
+            <button id="btn-rematch-accept" class="btn-primary">Accept Rematch</button>
+            <button id="btn-rematch-decline" class="btn-secondary">Decline</button>
           </div>
         </div>
       </section>

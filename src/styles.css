@@ -1562,3 +1562,218 @@ body.low-fx #hud-brand-badge {
     gap: 10px;
   }
 }
+
+/* ---------- ONLINE 2-PHONE MODE (PEERJS WEBRTC) ---------- */
+.lobby-mode-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.online-subview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.online-room-box {
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.room-code-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--text-dim);
+}
+
+.room-code-display {
+  font-family: var(--font-mono);
+  font-size: clamp(1.65rem, 6vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--accent-strong);
+  text-shadow: 0 0 18px var(--accent-glow);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.room-invite-url {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  word-break: break-all;
+  max-width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.online-share-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.online-join-row {
+  display: flex;
+  gap: 8px;
+}
+
+.online-join-row input {
+  flex: 1;
+  min-height: 46px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.online-join-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.online-join-row .btn-primary {
+  flex: 0 0 auto;
+  padding: 0 20px;
+}
+
+.online-wait-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  padding: 4px 0;
+}
+
+.mini-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent);
+  animation: spin360 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin360 {
+  to { transform: rotate(360deg); }
+}
+
+.online-error-box {
+  background: rgba(92, 18, 26, 0.55);
+  border: 1px solid rgba(226, 93, 98, 0.55);
+  color: #ffc2c5;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.online-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-soft);
+  color: var(--text-main);
+}
+
+.conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+.conn-dot.reconnecting {
+  background: #f4b740;
+  box-shadow: 0 0 8px #f4b740;
+}
+
+.conn-dot.disconnected {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.role-sep {
+  opacity: 0.45;
+}
+
+.online-room-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(77, 208, 145, 0.16);
+  border: 1px solid rgba(77, 208, 145, 0.45);
+  color: #82f0bc;
+}
+
+.online-room-chip.reconnecting {
+  background: rgba(244, 183, 64, 0.16);
+  border-color: rgba(244, 183, 64, 0.45);
+  color: #ffd57a;
+}
+
+.online-room-chip.disconnected {
+  background: rgba(226, 93, 98, 0.16);
+  border-color: rgba(226, 93, 98, 0.45);
+  color: #ffb2b6;
+}
+
+.online-room-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.online-code-mini {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent-strong);
+}
+
+.style-lock-note {
+  font-size: 0.68rem;
+  color: var(--py-accent);
+  font-family: var(--font-mono);
+}
+
+.style-disabled-note {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+}

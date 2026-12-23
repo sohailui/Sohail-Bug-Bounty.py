@@ -37,7 +37,57 @@ export class ChessUI {
       clockSelector: document.getElementById('clock-selector'),
       btnStart: document.getElementById('btn-start-game'),
       btnLobbySettings: document.getElementById('btn-lobby-settings'),
+      btnOnlineSettings: document.getElementById('btn-online-settings'),
       btnResume: document.getElementById('btn-resume-game'),
+
+      // Online Lobby Elements
+      lobbyPlayModeSelector: document.getElementById('lobby-playmode-selector'),
+      lobbyLocalPanel: document.getElementById('lobby-local-panel'),
+      lobbyOnlinePanel: document.getElementById('lobby-online-panel'),
+      inputOnlineName: document.getElementById('input-online-name'),
+      onlineClockSelector: document.getElementById('online-clock-selector'),
+      onlineSubModeSelector: document.getElementById('online-submode-selector'),
+      onlineCreateView: document.getElementById('online-create-view'),
+      onlineJoinView: document.getElementById('online-join-view'),
+      btnCreateRoom: document.getElementById('btn-create-room'),
+      onlineHostBox: document.getElementById('online-host-box'),
+      hostRoomCode: document.getElementById('host-room-code'),
+      hostInviteUrl: document.getElementById('host-invite-url'),
+      btnCopyLink: document.getElementById('btn-copy-link'),
+      btnShareLink: document.getElementById('btn-share-link'),
+      hostStatusText: document.getElementById('host-status-text'),
+      btnCancelRoom: document.getElementById('btn-cancel-room'),
+      inputRoomCode: document.getElementById('input-room-code'),
+      btnJoinRoom: document.getElementById('btn-join-room'),
+      guestStatusBox: document.getElementById('guest-status-box'),
+      guestSpinner: document.getElementById('guest-spinner'),
+      guestStatusText: document.getElementById('guest-status-text'),
+      onlineErrorBox: document.getElementById('online-error-box'),
+
+      // Online HUD & Settings Elements
+      onlineStatusPill: document.getElementById('online-status-pill'),
+      connDot: document.getElementById('conn-dot'),
+      connText: document.getElementById('conn-text'),
+      onlineRoleText: document.getElementById('online-role-text'),
+      replayBannerText: document.getElementById('replay-banner-text'),
+      settingsOnlineSection: document.getElementById('settings-online-section'),
+      setOnlineStatus: document.getElementById('set-online-status'),
+      setOnlineCode: document.getElementById('set-online-code'),
+      setOnlineRole: document.getElementById('set-online-role'),
+      btnSetCopyInvite: document.getElementById('btn-set-copy-invite'),
+      btnSetLeaveRoom: document.getElementById('btn-set-leave-room'),
+      styleLockW: document.getElementById('style-lock-w'),
+      styleLockB: document.getElementById('style-lock-b'),
+
+      // Mutual Confirm Modals (Undo & Rematch)
+      undoReqOverlay: document.getElementById('undo-req-overlay'),
+      undoReqText: document.getElementById('undo-req-text'),
+      btnUndoAccept: document.getElementById('btn-undo-accept'),
+      btnUndoDecline: document.getElementById('btn-undo-decline'),
+      rematchReqOverlay: document.getElementById('rematch-req-overlay'),
+      rematchReqText: document.getElementById('rematch-req-text'),
+      btnRematchAccept: document.getElementById('btn-rematch-accept'),
+      btnRematchDecline: document.getElementById('btn-rematch-decline'),
 
       hudTop: document.getElementById('hud-top'),
       hudBottom: document.getElementById('hud-bottom'),
@@ -155,7 +205,80 @@ export class ChessUI {
       });
     });
     this.el.btnLobbySettings.addEventListener('click', () => this.setSettingsOpen(true));
+    this.el.btnOnlineSettings.addEventListener('click', () => this.setSettingsOpen(true));
     this.el.btnResume.addEventListener('click', () => this.hideLobby());
+
+    // Lobby Play Mode Switch (Same Device vs Online 2 Phones)
+    this.el.lobbyPlayModeSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-playmode]');
+      if (!btn) return;
+      this.setLobbyPlayMode(btn.dataset.playmode);
+    });
+
+    this.el.onlineSubModeSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sub]');
+      if (!btn) return;
+      this.setOnlineSubMode(btn.dataset.sub);
+    });
+
+    this.el.onlineClockSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-time]');
+      if (!btn) return;
+      this.selectedTimeControl = btn.dataset.time;
+      [this.el.clockSelector, this.el.onlineClockSelector].forEach((grp) => {
+        grp.querySelectorAll('.select-chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.time === this.selectedTimeControl);
+        });
+      });
+    });
+
+    this.el.btnCreateRoom.addEventListener('click', () => {
+      this.handlers.onCreateOnlineRoom?.({
+        name: this.el.inputOnlineName.value,
+        timeControlKey: this.selectedTimeControl,
+      });
+    });
+    this.el.btnCancelRoom.addEventListener('click', () => {
+      this.handlers.onLeaveOnlineRoom?.();
+    });
+    this.el.btnCopyLink.addEventListener('click', () => this.handlers.onCopyInviteLink?.());
+    this.el.btnShareLink.addEventListener('click', () => this.handlers.onShareInviteLink?.());
+    this.el.btnSetCopyInvite.addEventListener('click', () => this.handlers.onCopyInviteLink?.());
+    this.el.btnSetLeaveRoom.addEventListener('click', () => {
+      this.setSettingsOpen(false);
+      this.handlers.onLeaveOnlineRoom?.();
+    });
+
+    this.el.inputRoomCode.addEventListener('input', () => {
+      this.el.inputRoomCode.value = this.el.inputRoomCode.value
+        .toUpperCase()
+        .replace(/[^A-HJ-NP-Z2-9]/g, '')
+        .slice(0, 6);
+    });
+    this.el.btnJoinRoom.addEventListener('click', () => {
+      this.handlers.onJoinOnlineRoom?.({
+        name: this.el.inputOnlineName.value,
+        code: this.el.inputRoomCode.value,
+      });
+    });
+
+    // Online Undo & Rematch Request Modals
+    this.el.btnUndoAccept.addEventListener('click', () => {
+      this.el.undoReqOverlay.classList.add('hidden');
+      this.handlers.onUndoRequestResponse?.(true);
+    });
+    this.el.btnUndoDecline.addEventListener('click', () => {
+      this.el.undoReqOverlay.classList.add('hidden');
+      this.handlers.onUndoRequestResponse?.(false);
+    });
+    this.el.btnRematchAccept.addEventListener('click', () => {
+      this.el.rematchReqOverlay.classList.add('hidden');
+      this.handlers.onRematchRequestResponse?.(true);
+    });
+    this.el.btnRematchDecline.addEventListener('click', () => {
+      this.el.rematchReqOverlay.classList.add('hidden');
+      this.handlers.onRematchRequestResponse?.(false);
+    });
 
     // Lobby player name inputs synced live
     this.el.inputWhite.addEventListener('input', () => {
@@ -384,10 +507,132 @@ export class ChessUI {
     this.handlers.onPlayerStyleChange?.(side, patch);
   }
 
+  setLobbyPlayMode(mode) {
+    const isOnline = mode === 'online';
+    this.el.lobbyPlayModeSelector.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.playmode === (isOnline ? 'online' : 'local'));
+    });
+    this.el.lobbyLocalPanel.classList.toggle('hidden', isOnline);
+    this.el.lobbyOnlinePanel.classList.toggle('hidden', !isOnline);
+    this.clearOnlineError();
+  }
+
+  setOnlineSubMode(sub) {
+    const isJoin = sub === 'join';
+    this.el.onlineSubModeSelector.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.sub === (isJoin ? 'join' : 'create'));
+    });
+    this.el.onlineCreateView.classList.toggle('hidden', isJoin);
+    this.el.onlineJoinView.classList.toggle('hidden', !isJoin);
+    this.clearOnlineError();
+  }
+
+  showHostRoom(code, inviteUrl) {
+    this.el.btnCreateRoom.classList.add('hidden');
+    this.el.onlineHostBox.classList.remove('hidden');
+    this.el.hostRoomCode.textContent = code;
+    this.el.hostInviteUrl.textContent = inviteUrl;
+    this.el.hostStatusText.textContent = 'Waiting for opponent to join...';
+    this.clearOnlineError();
+  }
+
+  resetOnlineLobby() {
+    this.el.btnCreateRoom.classList.remove('hidden');
+    this.el.onlineHostBox.classList.add('hidden');
+    this.el.guestStatusBox.classList.add('hidden');
+    this.el.btnJoinRoom.disabled = false;
+    this.clearOnlineError();
+  }
+
+  setGuestStatus(text, showSpinner = true) {
+    this.el.guestStatusBox.classList.remove('hidden');
+    this.el.guestStatusText.textContent = text;
+    this.el.guestSpinner.classList.toggle('hidden', !showSpinner);
+    this.el.btnJoinRoom.disabled = showSpinner;
+  }
+
+  showOnlineError(msg) {
+    this.el.onlineErrorBox.textContent = msg;
+    this.el.onlineErrorBox.classList.remove('hidden');
+    this.el.guestSpinner.classList.add('hidden');
+    this.el.btnJoinRoom.disabled = false;
+  }
+
+  clearOnlineError() {
+    this.el.onlineErrorBox.textContent = '';
+    this.el.onlineErrorBox.classList.add('hidden');
+  }
+
+  prefillInviteCode(code) {
+    this.setLobbyPlayMode('online');
+    this.setOnlineSubMode('join');
+    this.el.inputRoomCode.value = code;
+    this.el.btnJoinRoom.textContent = 'Join Match';
+  }
+
+  syncOnlineHUD({ active, status, roomCode, myColor, isMyTurn }) {
+    this.el.onlineStatusPill.classList.toggle('hidden', !active);
+    this.el.settingsOnlineSection.classList.toggle('hidden', !active);
+    this.onlineEditableSide = active ? myColor : null;
+    this.el.styleLockW.classList.toggle('hidden', !active || myColor === 'w');
+    this.el.styleLockB.classList.toggle('hidden', !active || myColor === 'b');
+
+    if (!active) return;
+
+    const labelMap = {
+      online: 'Online',
+      reconnecting: 'Reconnecting',
+      connecting: 'Connecting',
+      waiting: 'Waiting',
+      disconnected: 'Disconnected',
+    };
+    const label = labelMap[status] || 'Offline';
+    this.el.connText.textContent = label;
+    this.el.connDot.className = `conn-dot ${status === 'online' ? '' : status}`;
+    this.el.onlineRoleText.textContent =
+      status === 'online'
+        ? isMyTurn
+          ? `You (${myColor === 'w' ? 'White' : 'Black'})`
+          : "Opponent's turn"
+        : myColor === 'w'
+          ? 'White'
+          : 'Black';
+
+    this.el.setOnlineStatus.textContent = label;
+    this.el.setOnlineStatus.className = `online-room-chip ${status === 'online' ? '' : status}`;
+    this.el.setOnlineCode.textContent = roomCode || '------';
+    this.el.setOnlineRole.textContent = `Playing as ${myColor === 'w' ? 'White' : 'Black'}`;
+  }
+
+  showUndoRequest(opponentName) {
+    this.el.undoReqText.textContent = `${opponentName} requested to undo the last move. Allow it?`;
+    this.el.undoReqOverlay.classList.remove('hidden');
+  }
+
+  showRematchRequest(opponentName) {
+    this.el.rematchReqText.textContent = `${opponentName} wants a rematch (colors will swap). Accept?`;
+    this.el.rematchReqOverlay.classList.remove('hidden');
+  }
+
+  setReplayBannerMessage(text) {
+    if (this.el.replayBannerText) {
+      this.el.replayBannerText.textContent = text;
+    }
+  }
+
   _renderStyleSection(side, container) {
     if (!container) return;
     const s = this.currentStyles[side];
     container.innerHTML = '';
+
+    // In Online Mode, each player edits ONLY their own profile so they don't overwrite the opponent's
+    if (this.onlineEditableSide && this.onlineEditableSide !== side) {
+      const note = document.createElement('div');
+      note.className = 'style-disabled-note';
+      note.textContent = `${s.name} — opponent's look syncs automatically from their device.`;
+      container.appendChild(note);
+      return;
+    }
 
     const nameRow = document.createElement('div');
     nameRow.className = 'style-row';
